@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "background-canvas-cache-optimization",
+  "compatibility_date": "2026-12-25",
+  // 直接将本目录的静态 Demo 文件作为 Workers Static Assets 部署，无 Worker 脚本。
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

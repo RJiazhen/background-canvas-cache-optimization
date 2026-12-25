@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>背景 Canvas 缓存实验 · 逐张绘制、源图直绘与整行条带</title>
+<link rel="stylesheet" href="styles.css">
+<main>
+<small>CANVAS 2D　/　缓存实验</small>
+<h1>把重复的绘制挪进缓存</h1>
+<p>三块画布播放同一面 5 行 × 8 个副本海报横向滚动的海报墙（共 12 张程序化海报）：01 每帧逐张裁剪、重采样，02 每帧直接从已解码源图绘制但不裁剪，03 先把单张海报烘焙成离屏格子、再把一行的一个重复周期合成整行条带。拖动任意一块画布可以同步平移，滚轮或滑块可以缩放。</p>
+<div class="controls">
+<label>滚动速度 <input id="speed" type="range" min="0" max="160" step="4" value="52"><output id="speed-out"></output></label>
+<label>缩放 <input id="zoom" type="range" min="50" max="400" step="1" value="100"><output id="zoom-out"></output></label>
+<label><input id="strips" type="checkbox" checked>启用整行条带</label>
+<button id="reload">重新模拟加载</button>
+<button id="toggle">暂停</button>
+</div>
+<article style="grid-template-columns:repeat(3,minmax(0,1fr));">
+<figure>
+  <b>01　逐张裁剪重采样</b>　<code>direct</code>
+  <canvas id="direct" width="800" height="400"></canvas>
+  <figcaption>每帧对每个可见副本逐张做圆角 <code>clip()</code> 和高质量 <code>drawImage()</code>，同一张海报被重复裁剪、重采样。</figcaption>
+</figure>
+<figure>
+  <b>02　源图直绘</b>　<code>source</code>
+  <canvas id="source" width="800" height="400"></canvas>
+  <figcaption>不经过离屏缓存，每帧直接从已解码的源图 <code>drawImage()</code> 到主画布。调用次数与 01 相同，但省掉圆角裁剪与高质量采样。</figcaption>
+</figure>
+<figure class="highlight">
+  <b>03　单格 + 整行条带</b>　<code>cached</code>
+  <canvas id="cached" width="800" height="400"></canvas>
+  <figcaption>单张海报预先烘焙成 640 px 高的离屏格子，一行的一个周期再合成条带；稳态下每个周期只调用一次 <code>drawImage()</code>。</figcaption>
+</figure>
+</article>
+<div class="stats">
+  <div><span>逐张裁剪重采样</span><strong id="stat-direct">--</strong><small id="stat-direct-avg">平均 --</small></div>
+  <div><span>源图直绘</span><strong id="stat-source">--</strong><small id="stat-source-avg">平均 --</small></div>
+  <div><span>缓存绘制</span><strong id="stat-cached">--</strong><small id="stat-cached-avg">平均 --</small></div>
+</div>
+<div class="stats" style="grid-template-columns:1fr;">
+  <div><span>缓存状态</span><strong id="stat-cache">--</strong><small id="stat-note"></small></div>
+</div>
+<p class="hint">「重新模拟加载」会清空缓存并让 12 张海报依次延迟就绪，可以看到未完成的条带如何逐帧补上缺失的格子；取消勾选「启用整行条带」则退回逐格贴缓存格。统计卡片中每行第一项是单帧主线程耗时（EMA），第二项是最近 120 帧的滑动平均耗时，均保留四位小数；耗时仅作同屏对比参考，绘制调用次数是确定的。缩放拉到 200% 或 400% 可以观察两条路径随缩放变化的调用次数差异。</p>
+
+<h2>图像切换预缓存</h2>
+<p>另一种常见场景：画面由多块小图拼接而成，内容基本稳定，但偶尔会整幅切换。左边每切换一次就重新裁剪、重采样并绘制 8 块小图；右边提前把整套画面烘焙到离屏画布，切换时只贴一次。</p>
+<div class="controls">
+<label>目标场景
+  <select id="switch-target"></select>
+</label>
+<button id="switch-next">切到下一套</button>
+<label><input id="switch-precache" type="checkbox" checked>启用预缓存</label>
+<button id="switch-reset">重置预缓存</button>
+</div>
+<article>
+<figure>
+  <b>04　现场绘制</b>　<code>live</code>
+  <canvas id="switch-live" width="800" height="400"></canvas>
+  <figcaption>每次切换都重新裁剪并绘制 8 个小图块，调用 8 次 <code>drawImage()</code>。</figcaption>
+</figure>
+<figure class="highlight">
+  <b>05　预缓存切换</b>　<code>precache</code>
+  <canvas id="switch-cached" width="800" height="400"></canvas>
+  <figcaption>提前把 4 套场景分别烘焙到离屏画布，命中预缓存时切换只调用 1 次 <code>drawImage()</code>。</figcaption>
+</figure>
+</article>
+<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+  <div><span>现场绘制切换</span><strong id="stat-switch-live">--</strong><small>绘制调用 / 本次切换耗时</small></div>
+  <div><span>预缓存切换</span><strong id="stat-switch-cached">--</strong><small>绘制调用 / 本次切换耗时</small></div>
+  <div><span>预缓存状态</span><strong id="stat-switch-note">--</strong><small>预缓存进度与本次命中情况</small></div>
+</div>
+<p class="hint">首次打开后会按顺序预烘焙 4 套场景；取消勾选「启用预缓存」再切换即可看到未命中时现场烘焙的开销。</p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/artwork.js"></script>
+<script src="js/direct.js"></script>
+<script src="js/source.js"></script>
+<script src="js/cache.js"></script>
+<script src="js/switching.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/main.js"></script>
+</html>
