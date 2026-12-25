@@ -19,10 +19,12 @@
     POSTER_RADIUS: 6,
     ROW_COUNT: 5,
     POSTER_COUNT: 12,
-    // 单格烘焙高度与条带尺寸预算。
-    CELL_BAKE_HEIGHT: 640,
-    MAX_STRIP_PIXELS: 4_000_000,
-    MAX_STRIP_EDGE: 8192,
+    // 两档烘焙精度与切换阈值：缩放达到阈值后改用高精度版本。
+    PRECISION_ZOOM_THRESHOLD: 2.5,
+    LOW_BAKE_HEIGHT: 320,
+    HIGH_BAKE_HEIGHT: 640,
+    // 准备阶段需要全量生成条带缓存的精度档位。
+    PRECISIONS: ['low', 'high'],
     // 图像切换实验画布尺寸。
     SWITCH_WIDTH: 800,
     SWITCH_HEIGHT: 400,
@@ -58,6 +60,16 @@
     }
   }
 
+  /** 按当前缩放返回应使用的烘焙精度档位：达到阈值用 high，否则用 low。 */
+  function precisionForZoom(zoom) {
+    return zoom >= CONFIG.PRECISION_ZOOM_THRESHOLD ? 'high' : 'low'
+  }
+
+  /** 返回指定精度档位对应的单格 / 条带烘焙高度。 */
+  function bakeHeightForPrecision(precision) {
+    return precision === 'high' ? CONFIG.HIGH_BAKE_HEIGHT : CONFIG.LOW_BAKE_HEIGHT
+  }
+
   /** 创建一张离屏画布。 */
   function createSurface(width, height) {
     const canvas = document.createElement('canvas')
@@ -72,12 +84,14 @@
       drift: 0,
       manualPan: 0,
       zoom: 1,
+      precision: 'low',
       speed: 52,
       paused: false,
       stripsEnabled: true,
       directDraws: 0,
-      sourceDraws: 0,
+      cellDraws: 0,
       cachedDraws: 0,
+      // 键里带精度前缀（如 low:p0、high:0），两档单格与条带共存互不覆盖。
       cells: new Map(),
       strips: new Map(),
     }
@@ -88,6 +102,8 @@
   ns.visibleCopyRange = visibleCopyRange
   ns.hexA = hexA
   ns.mulberry32 = mulberry32
+  ns.precisionForZoom = precisionForZoom
+  ns.bakeHeightForPrecision = bakeHeightForPrecision
   ns.createSurface = createSurface
   ns.createState = createState
 })()

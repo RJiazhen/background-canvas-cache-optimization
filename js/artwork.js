@@ -123,20 +123,26 @@
     return canvas
   }
 
-  /** 生成所有海报位图和 5 行循环滚动的布局数据。 */
+  /** 生成所有海报母图和 5 行循环滚动的布局数据；不预先生成分档源图。 */
   function createModel() {
     const images = new Map()
     const postersById = new Map()
     POSTER_SPECS.forEach((spec, index) => {
       images.set(spec.id, createPosterImage(spec, index))
-      postersById.set(spec.id, { id: spec.id, aspect: spec.aspect, order: index, title: spec.title })
+      postersById.set(spec.id, {
+        id: spec.id,
+        aspect: spec.aspect,
+        order: index,
+        title: spec.title,
+        width: spec.aspect * CONFIG.ROW_HEIGHT,
+      })
     })
 
     const rows = ROW_POSTER_IDS.map((ids, rowIndex) => {
       let x = 0
       const posters = ids.map((id) => {
         const base = postersById.get(id)
-        const width = base.aspect * CONFIG.ROW_HEIGHT
+        const width = base.width
         const poster = { id: base.id, aspect: base.aspect, order: base.order, width, x }
         x += width + CONFIG.POSTER_GAP
         return poster

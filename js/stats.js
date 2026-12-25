@@ -16,6 +16,20 @@
     return ms.toFixed(4) + ' ms'
   }
 
+  /** 统计某个精度前缀下的单格与条带缓存数量。 */
+  function countPrecision(state, precision) {
+    const prefix = precision + ':'
+    let cells = 0
+    let strips = 0
+    for (const key of state.cells.keys()) {
+      if (key.startsWith(prefix)) cells += 1
+    }
+    for (const key of state.strips.keys()) {
+      if (key.startsWith(prefix)) strips += 1
+    }
+    return { cells, strips }
+  }
+
   /** 滑动窗口平均器：维护最近若干帧的耗时，持续给出平均每帧耗时。 */
   function createAverager(windowSize) {
     const samples = []
@@ -53,10 +67,10 @@
   function createStats() {
     const el = {
       direct: document.getElementById('stat-direct'),
-      source: document.getElementById('stat-source'),
+      cell: document.getElementById('stat-cell'),
       cached: document.getElementById('stat-cached'),
       directAvg: document.getElementById('stat-direct-avg'),
-      sourceAvg: document.getElementById('stat-source-avg'),
+      cellAvg: document.getElementById('stat-cell-avg'),
       cachedAvg: document.getElementById('stat-cached-avg'),
       cache: document.getElementById('stat-cache'),
       note: document.getElementById('stat-note'),
@@ -65,7 +79,7 @@
       switchNote: document.getElementById('stat-switch-note'),
     }
     const avgDirect = createAverager(AVG_WINDOW)
-    const avgSource = createAverager(AVG_WINDOW)
+    const avgCell = createAverager(AVG_WINDOW)
     const avgCached = createAverager(AVG_WINDOW)
     let updatedAt = 0
 
@@ -73,7 +87,7 @@
     function recordFrame(metrics) {
       return {
         direct: avgDirect.push(metrics.directMs),
-        source: avgSource.push(metrics.sourceMs),
+        cell: avgCell.push(metrics.cellMs),
         cached: avgCached.push(metrics.cachedMs),
       }
     }
@@ -81,7 +95,7 @@
     /** 清空平均耗时窗口，例如点击「清空缓存」时调用。 */
     function reset() {
       avgDirect.reset()
-      avgSource.reset()
+      avgCell.reset()
       avgCached.reset()
       updatedAt = 0
     }
@@ -92,21 +106,28 @@
       updatedAt = now
 
       el.direct.textContent = metrics.directDraws + ' 次 / ' + formatMs(metrics.directMs)
-      el.source.textContent = metrics.sourceDraws + ' 次 / ' + formatMs(metrics.sourceMs)
+      if (el.cell) el.cell.textContent = metrics.cellDraws + ' 次 / ' + formatMs(metrics.cellMs)
       el.cached.textContent = metrics.cachedDraws + ' 次 / ' + formatMs(metrics.cachedMs)
       if (el.directAvg) el.directAvg.textContent = formatMs(averages.direct)
-      if (el.sourceAvg) el.sourceAvg.textContent = formatMs(averages.source)
+      if (el.cellAvg) el.cellAvg.textContent = formatMs(averages.cell)
       if (el.cachedAvg) el.cachedAvg.textContent = formatMs(averages.cached)
 
-      el.cache.textContent = '单格 ' + state.cells.size + '/' + ns.POSTER_SPECS.length
-        + ' · 条带 ' + state.strips.size + '/' + state.rows.length
+      const precision = state.precision
+      const height = ns.bakeHeightForPrecision(precision)
+      const active = countPrecision(state, precision)
+      const low = countPrecision(state, 'low')
+      const high = countPrecision(state, 'high')
+      const posterCount = ns.POSTER_SPECS.length
+      const rowCount = state.rows.length
+
+      el.cache.textContent = '当前 ' + precision + '（' + height + ' px）· 单格 '
+        + active.cells + '/' + posterCount + ' · 条带 ' + active.strips + '/' + rowCount
 
       const fpsText = '当前 ' + metrics.fps.toFixed(0) + ' fps'
-      if (!state.stripsEnabled) {
-        el.note.textContent = '整行条带已关闭，缓存路径退回逐格贴缓存格（' + fpsText + '）'
-      } else {
-        el.note.textContent = '缓存就绪，每周期只贴一次条带（' + fpsText + '）'
-      }
+      const modeText = state.stripsEnabled ? '整行条带开启' : '整行条带关闭，退回逐格贴缓存格'
+      el.note.textContent = '低精 单格 ' + low.cells + '/' + posterCount + ' · 条带 ' + low.strips + '/' + rowCount
+        + ' ｜ 高精 单格 ' + high.cells + '/' + posterCount + ' · 条带 ' + high.strips + '/' + rowCount
+        + ' ｜ ' + modeText + '（' + fpsText + '）'
     }
 
     /** 刷新图像切换预缓存实验的统计卡片。 */
