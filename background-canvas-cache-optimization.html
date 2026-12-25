@@ -12,7 +12,7 @@
 <label>滚动速度 <input id="speed" type="range" min="0" max="160" step="4" value="52"><output id="speed-out"></output></label>
 <label>缩放 <input id="zoom" type="range" min="50" max="400" step="1" value="100"><output id="zoom-out"></output></label>
 <label><input id="strips" type="checkbox" checked>启用整行条带</label>
-<button id="reload">重新模拟加载</button>
+<button id="reset-cache">清空缓存</button>
 <button id="toggle">暂停</button>
 </div>
 <article style="grid-template-columns:repeat(3,minmax(0,1fr));">
@@ -40,7 +40,7 @@
 <div class="stats" style="grid-template-columns:1fr;">
   <div><span>缓存状态</span><strong id="stat-cache">--</strong><small id="stat-note"></small></div>
 </div>
-<p class="hint">「重新模拟加载」会清空缓存并让 12 张海报依次延迟就绪，可以看到未完成的条带如何逐帧补上缺失的格子；取消勾选「启用整行条带」则退回逐格贴缓存格。统计卡片中每行第一项是单帧主线程耗时（EMA），第二项是最近 120 帧的滑动平均耗时，均保留四位小数；耗时仅作同屏对比参考，绘制调用次数是确定的。缩放拉到 200% 或 400% 可以观察两条路径随缩放变化的调用次数差异。</p>
+<p class="hint">「清空缓存」会丢弃已烘焙的单格与条带，下一帧重新烘焙；取消勾选「启用整行条带」则退回逐格贴缓存格。统计卡片中每行第一项是单帧主线程耗时（EMA），第二项是最近 120 帧的滑动平均耗时，均保留四位小数；耗时仅作同屏对比参考，绘制调用次数是确定的。缩放拉到 200% 或 400% 可以观察两条路径随缩放变化的调用次数差异。</p>
 
 <h2>图像切换预缓存</h2>
 <p>另一种常见场景：画面由多块小图拼接而成，内容基本稳定，但偶尔会整幅切换。左边每切换一次就重新裁剪、重采样并绘制 8 块小图；右边提前把整套画面烘焙到离屏画布，切换时只贴一次。</p>

@@ -19,14 +19,10 @@
     POSTER_RADIUS: 6,
     ROW_COUNT: 5,
     POSTER_COUNT: 12,
-    // 单格烘焙高度、条带尺寸预算、每帧烘焙上限。
+    // 单格烘焙高度与条带尺寸预算。
     CELL_BAKE_HEIGHT: 640,
     MAX_STRIP_PIXELS: 4_000_000,
     MAX_STRIP_EDGE: 8192,
-    // Demo 把每帧上限压低到 2，让补位过程在慢速下也肉眼可辨；线上实现是 6。
-    MAX_BAKES_PER_FRAME: 2,
-    // 模拟海报解码：每张海报错开 140 ms 就绪。
-    READY_STAGGER: 140,
     // 图像切换实验画布尺寸。
     SWITCH_WIDTH: 800,
     SWITCH_HEIGHT: 400,
@@ -70,14 +66,6 @@
     return canvas
   }
 
-  /** 画一个圆角占位块，用于图像尚未就绪或尚未烘焙完成的格子。 */
-  function paintSlot(ctx, x, y, width, height, radius) {
-    ctx.beginPath()
-    ctx.roundRect(x, y, width, height, radius)
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.22)'
-    ctx.fill()
-  }
-
   /** 创建一份全新的共享运行时状态。 */
   function createState() {
     return {
@@ -87,15 +75,11 @@
       speed: 52,
       paused: false,
       stripsEnabled: true,
-      loadEpoch: 0,
       directDraws: 0,
       sourceDraws: 0,
       cachedDraws: 0,
       cells: new Map(),
       strips: new Map(),
-      bakedThisFrame: 0,
-      estimatedBakeMs: 0.5,
-      deferredBake: false,
     }
   }
 
@@ -105,6 +89,5 @@
   ns.hexA = hexA
   ns.mulberry32 = mulberry32
   ns.createSurface = createSurface
-  ns.paintSlot = paintSlot
   ns.createState = createState
 })()

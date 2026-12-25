@@ -34,14 +34,12 @@
   }
   let lastFrameTime = 0
 
-  /** 清空两级缓存并重新开始延迟就绪时间轴。 */
+  /** 清空两级缓存，并重置滚动位置与耗时统计。 */
   function resetWall() {
-    const now = performance.now()
     ns.clearCache(state)
     stats.reset()
     state.drift = 0
     state.manualPan = 0
-    state.loadEpoch = now
     metrics.directMs = 0
     metrics.cachedMs = 0
     metrics.sourceMs = 0
@@ -53,7 +51,7 @@
     zoomInput: document.getElementById('zoom'),
     zoomOut: document.getElementById('zoom-out'),
     stripsInput: document.getElementById('strips'),
-    reloadButton: document.getElementById('reload'),
+    resetButton: document.getElementById('reset-cache'),
     toggleButton: document.getElementById('toggle'),
     canvases: [directCanvas, cachedCanvas],
   }, {
@@ -72,15 +70,13 @@
     state.directDraws = 0
     state.sourceDraws = 0
     state.cachedDraws = 0
-    state.bakedThisFrame = 0
-    state.deferredBake = false
 
     const t0 = performance.now()
-    ns.paintDirect(directCtx, now, state, model)
+    ns.paintDirect(directCtx, state, model)
     const t1 = performance.now()
-    ns.paintSource(sourceCtx, now, state, model)
+    ns.paintSource(sourceCtx, state, model)
     const t2 = performance.now()
-    ns.paintCached(cachedCtx, now, state, model)
+    ns.paintCached(cachedCtx, state, model)
     const t3 = performance.now()
 
     const ema = (prev, value) => (prev === 0 ? value : prev * 0.9 + value * 0.1)

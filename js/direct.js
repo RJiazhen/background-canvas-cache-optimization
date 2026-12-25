@@ -5,12 +5,11 @@
   'use strict'
 
   const ns = (window.CanvasCacheDemo = window.CanvasCacheDemo || {})
-  const { CONFIG, wrap, visibleCopyRange, paintSlot } = ns
+  const { CONFIG, wrap, visibleCopyRange } = ns
 
-  /** 在模拟的解码时间轴里，判断某张海报是否已经就绪并返回它的位图。 */
-  function imageReady(poster, now, state, model) {
-    if (now - state.loadEpoch < poster.order * CONFIG.READY_STAGGER) return null
-    return model.images.get(poster.id) ?? null
+  /** 返回已经加载完成的海报图像数据。 */
+  function getImageData(poster, model) {
+    return model.images.get(poster.id)
   }
 
   /**
@@ -29,7 +28,7 @@
   }
 
   /** 左侧路径：每帧逐张裁剪并重采样原始海报位图。 */
-  function paintDirect(ctx, now, state, model) {
+  function paintDirect(ctx, state, model) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, CONFIG.W, CONFIG.H)
     ctx.save()
@@ -46,12 +45,7 @@
         for (const poster of row.posters) {
           const x = copyStart + poster.x
           if (x + poster.width <= -halfWidth || x >= halfWidth) continue
-          const image = imageReady(poster, now, state, model)
-          if (image === null) {
-            paintSlot(ctx, x, top, poster.width, CONFIG.ROW_HEIGHT, CONFIG.POSTER_RADIUS)
-            state.directDraws += 1
-            continue
-          }
+          const image = getImageData(poster, model)
           drawPoster(ctx, image, x, top, poster.width, CONFIG.ROW_HEIGHT)
           state.directDraws += 1
         }
@@ -60,7 +54,7 @@
     ctx.restore()
   }
 
-  ns.imageReady = imageReady
+  ns.getImageData = getImageData
   ns.drawPoster = drawPoster
   ns.paintDirect = paintDirect
 })()

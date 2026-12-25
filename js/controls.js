@@ -1,5 +1,5 @@
 /**
- * 交互控件：滚动速度、缩放、整行条带开关、重新模拟加载、暂停，
+ * 交互控件：滚动速度、缩放、整行条带开关、清空缓存、暂停，
  * 以及两块海报墙画布共享的拖拽平移和滚轮缩放。
  */
 (function () {
@@ -13,7 +13,7 @@
    * 由 main.js 注入，避免控件模块直接依赖绘制模块的内部状态。
    */
   function bindControls(state, dom, hooks) {
-    const { speedInput, speedOut, zoomInput, zoomOut, stripsInput, reloadButton, toggleButton, canvases } = dom
+    const { speedInput, speedOut, zoomInput, zoomOut, stripsInput, resetButton, toggleButton, canvases } = dom
 
     /** 把缩放滑块的值应用到画布缩放比例并刷新读数。 */
     function applyZoom() {
@@ -29,7 +29,7 @@
     stripsInput.addEventListener('change', () => {
       state.stripsEnabled = stripsInput.checked
     })
-    reloadButton.addEventListener('click', () => hooks.onReset())
+    resetButton.addEventListener('click', () => hooks.onReset())
     toggleButton.addEventListener('click', () => {
       state.paused = !state.paused
       toggleButton.textContent = state.paused ? '继续' : '暂停'

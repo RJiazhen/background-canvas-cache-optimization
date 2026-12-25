@@ -78,7 +78,7 @@
       }
     }
 
-    /** 清空平均耗时窗口，例如点击「重新模拟加载」时调用。 */
+    /** 清空平均耗时窗口，例如点击「清空缓存」时调用。 */
     function reset() {
       avgDirect.reset()
       avgSource.reset()
@@ -98,20 +98,14 @@
       if (el.sourceAvg) el.sourceAvg.textContent = formatMs(averages.source)
       if (el.cachedAvg) el.cachedAvg.textContent = formatMs(averages.cached)
 
-      let completeStrips = 0
-      for (const strip of state.strips.values()) {
-        if (strip.complete) completeStrips += 1
-      }
       el.cache.textContent = '单格 ' + state.cells.size + '/' + ns.POSTER_SPECS.length
-        + ' · 条带 ' + completeStrips + '/' + state.rows.length
+        + ' · 条带 ' + state.strips.size + '/' + state.rows.length
 
       const fpsText = '当前 ' + metrics.fps.toFixed(0) + ' fps'
       if (!state.stripsEnabled) {
         el.note.textContent = '整行条带已关闭，缓存路径退回逐格贴缓存格（' + fpsText + '）'
-      } else if (state.deferredBake || completeStrips < state.rows.length || state.cells.size < ns.POSTER_SPECS.length) {
-        el.note.textContent = '分帧补烘中，下一帧继续（' + fpsText + '）'
       } else {
-        el.note.textContent = '缓存完成，每周期只贴一次条带（' + fpsText + '）'
+        el.note.textContent = '缓存就绪，每周期只贴一次条带（' + fpsText + '）'
       }
     }
 

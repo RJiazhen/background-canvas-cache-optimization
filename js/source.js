@@ -6,7 +6,7 @@
   'use strict'
 
   const ns = (window.CanvasCacheDemo = window.CanvasCacheDemo || {})
-  const { CONFIG, wrap, visibleCopyRange, paintSlot } = ns
+  const { CONFIG, wrap, visibleCopyRange } = ns
 
   /**
    * 从已解码的图像数据直接绘制一张海报到主画布。
@@ -18,8 +18,8 @@
     ctx.drawImage(image, x, y, width, height)
   }
 
-  /** 第三条路径：每帧对每个可见副本直接贴已解码源图。 */
-  function paintSource(ctx, now, state, model) {
+  /** 第二条路径：每帧对每个可见副本直接贴已解码源图。 */
+  function paintSource(ctx, state, model) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, CONFIG.W, CONFIG.H)
     ctx.save()
@@ -36,12 +36,7 @@
         for (const poster of row.posters) {
           const x = copyStart + poster.x
           if (x + poster.width <= -halfWidth || x >= halfWidth) continue
-          const image = ns.imageReady(poster, now, state, model)
-          if (image === null) {
-            paintSlot(ctx, x, top, poster.width, CONFIG.ROW_HEIGHT, CONFIG.POSTER_RADIUS)
-            state.sourceDraws += 1
-            continue
-          }
+          const image = ns.getImageData(poster, model)
           drawFromSource(ctx, image, x, top, poster.width, CONFIG.ROW_HEIGHT)
           state.sourceDraws += 1
         }
