@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="render-size" content="1626x324" />
+    <title>三种缓存方案的 EMA 耗时拆解（横向分段对比）</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f5f5f5;
+      }
+
+      .chart {
+        box-sizing: border-box;
+        width: 1626px;
+        height: 324px;
+        padding: 28px;
+        background: #f5f5f5;
+        color: #0f2e3a;
+        font:
+          13px/1.5 system-ui,
+          -apple-system,
+          "PingFang SC",
+          sans-serif;
+      }
+
+      .title {
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+
+      .head-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        height: 34px;
+      }
+
+      .name {
+        flex: none;
+        width: 128px;
+        font-weight: 600;
+        line-height: 24px;
+      }
+
+      .plot {
+        flex: none;
+        width: 1326px;
+        min-width: 0;
+      }
+
+      .total {
+        flex: none;
+        width: 96px;
+        text-align: right;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 24px;
+      }
+
+      .fps-head {
+        position: relative;
+        width: 1326px;
+        height: 34px;
+        color: #475569;
+        font-size: 10px;
+        line-height: 1.2;
+      }
+
+      .fps-label {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .fps-label span {
+        display: block;
+      }
+
+      .axis-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        height: 32px;
+        margin-bottom: 6px;
+      }
+
+      .axis-name {
+        flex: none;
+        width: 128px;
+      }
+
+      .axis-total {
+        flex: none;
+        width: 96px;
+      }
+
+      .axis-plot {
+        position: relative;
+        flex: none;
+        width: 1326px;
+        height: 32px;
+      }
+
+      .axis-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1326px;
+        height: 1.5px;
+        background: #94a3b8;
+      }
+
+      .axis-tick {
+        position: absolute;
+        top: 0;
+        width: 1px;
+        height: 6px;
+        background: #94a3b8;
+        transform: translateX(-0.5px);
+      }
+
+      .axis-tick-label {
+        position: absolute;
+        top: 8px;
+        transform: translateX(-50%);
+        color: #64748b;
+        font-size: 10px;
+        line-height: 1.2;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rows {
+        position: relative;
+        width: 1570px;
+      }
+
+      .fps-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 10;
+        border-left: 1.5px dashed #64748b;
+        pointer-events: none;
+      }
+
+      .row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .row:last-child {
+        margin-bottom: 0;
+      }
+
+      .track-line {
+        display: flex;
+        align-items: center;
+        width: 1326px;
+        height: 24px;
+      }
+
+      .track {
+        flex: none;
+        display: flex;
+        align-items: center;
+        width: 1326px;
+        height: 24px;
+        border-radius: 0;
+        background: #e5e7eb;
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        height: 100%;
+      }
+
+      .seg {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: 100%;
+      }
+
+      .seg-fill {
+        flex: none;
+        height: 100%;
+        min-width: 1px;
+        border-radius: 0;
+      }
+
+      .legend {
+        margin-top: 4px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chart">
+      <div class="title">三种缓存方案的 EMA 耗时拆解（对数横轴，横向分段对比，单位：μs）</div>
+      <div class="head-row">
+        <div class="name"></div>
+        <div class="plot">
+          <div class="fps-head">
+            <div class="fps-label" style="left: 1228.68px">
+              <span>60fps 窗口</span>
+              <span>16670 μs</span>
+            </div>
+          </div>
+        </div>
+        <div class="total"></div>
+      </div>
+      <div class="axis-row">
+        <div class="axis-name"></div>
+        <div class="axis-plot">
+          <div class="axis-line"></div>
+          <div class="axis-tick" style="left: 0px"></div>
+          <div class="axis-tick" style="left: 181.95px"></div>
+          <div class="axis-tick" style="left: 381.35px"></div>
+          <div class="axis-tick" style="left: 563.3px"></div>
+          <div class="axis-tick" style="left: 762.7px"></div>
+          <div class="axis-tick" style="left: 944.65px"></div>
+          <div class="axis-tick" style="left: 1144.05px"></div>
+          <div class="axis-tick" style="left: 1326px"></div>
+          <div class="axis-tick-label" style="left: 0px">10</div>
+          <div class="axis-tick-label" style="left: 181.95px">30</div>
+          <div class="axis-tick-label" style="left: 381.35px">100</div>
+          <div class="axis-tick-label" style="left: 563.3px">300</div>
+          <div class="axis-tick-label" style="left: 762.7px">1k</div>
+          <div class="axis-tick-label" style="left: 944.65px">3k</div>
+          <div class="axis-tick-label" style="left: 1144.05px">10k</div>
+          <div class="axis-tick-label" style="left: 1326px">30k μs</div>
+        </div>
+        <div class="axis-total"></div>
+      </div>
+      <div class="rows">
+        <div class="fps-line" style="left: 1366.68px"></div>
+
+        <div class="row">
+          <div class="name">A 无缓存</div>
+          <div class="plot">
+            <div class="track-line">
+              <div class="track">
+                <div class="bar">
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 1064.21px; background: #3b82f6"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 138.8px; background: #2563eb"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 36.57px; background: #1d4ed8"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="legend">
+              <span style="color: #3b82f6">■</span> 圆角裁剪　
+              <span style="color: #2563eb">■</span> 按档位高质量重采样　
+              <span style="color: #1d4ed8">■</span> 每张图调用绘制方法（约 175 次）
+            </div>
+          </div>
+          <div class="total">17794 μs</div>
+        </div>
+
+        <div class="row">
+          <div class="name">B 单格缓存</div>
+          <div class="plot">
+            <div class="track-line">
+              <div class="track">
+                <div class="bar">
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 186.31px; background: #4ade80"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 115.6px; background: #16a34a"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 297.86px; background: #15803d"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="legend">
+              <span style="color: #4ade80">■</span> 计算每张海报落点　
+              <span style="color: #16a34a">■</span> 读取预生成单格缓存　
+              <span style="color: #15803d">■</span> 逐张绘制单格缓存（约 175 次）
+            </div>
+          </div>
+          <div class="total">364 μs</div>
+        </div>
+
+        <div class="row">
+          <div class="name">C 整行条带缓存</div>
+          <div class="plot">
+            <div class="track-line">
+              <div class="track">
+                <div class="bar">
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 161.4px; background: #ea580c"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 64px; background: #c2410c"></div>
+                  </div>
+                  <div class="seg">
+                    <div class="seg-fill" style="width: 176.19px; background: #9a3412"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="legend">
+              <span style="color: #ea580c">■</span> 计算行偏移　
+              <span style="color: #c2410c">■</span> 读取预生成条带缓存　
+              <span style="color: #9a3412">■</span> 整条绘制（约 30 次）
+            </div>
+          </div>
+          <div class="total">103 μs</div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
