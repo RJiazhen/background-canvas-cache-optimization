@@ -67,6 +67,9 @@ export function createStats() {
     direct: getElement<HTMLElement>("stat-direct"),
     cell: getElement<HTMLElement>("stat-cell"),
     cached: getElement<HTMLElement>("stat-cached"),
+    directTime: getElement<HTMLElement>("stat-direct-time"),
+    cellTime: getElement<HTMLElement>("stat-cell-time"),
+    cachedTime: getElement<HTMLElement>("stat-cached-time"),
     directAvg: getElement<HTMLElement>("stat-direct-avg"),
     cellAvg: getElement<HTMLElement>("stat-cell-avg"),
     cachedAvg: getElement<HTMLElement>("stat-cached-avg"),
@@ -100,9 +103,12 @@ export function createStats() {
     if (now - updatedAt < 150) return;
     updatedAt = now;
 
-    el.direct.textContent = metrics.directDraws + " 次 / " + formatMs(metrics.directMs);
-    el.cell.textContent = metrics.cellDraws + " 次 / " + formatMs(metrics.cellMs);
-    el.cached.textContent = metrics.cachedDraws + " 次 / " + formatMs(metrics.cachedMs);
+    el.direct.textContent = metrics.directDraws + " 次";
+    el.cell.textContent = metrics.cellDraws + " 次";
+    el.cached.textContent = metrics.cachedDraws + " 次";
+    el.directTime.textContent = formatMs(metrics.directMs);
+    el.cellTime.textContent = formatMs(metrics.cellMs);
+    el.cachedTime.textContent = formatMs(metrics.cachedMs);
     el.directAvg.textContent = formatMs(averages.direct);
     el.cellAvg.textContent = formatMs(averages.cell);
     el.cachedAvg.textContent = formatMs(averages.cached);

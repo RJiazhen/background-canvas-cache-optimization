@@ -145,6 +145,22 @@ figcaption {
   margin: 2px 0;
   font-variant-numeric: tabular-nums;
 }
+.stats .metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 4px 0 0;
+}
+.stats .metric em {
+  font-style: normal;
+  font-size: 12px;
+  color: #5a7781;
+}
+.stats .metric strong {
+  margin: 0;
+  font-size: 15px;
+}
 .stats small {
   display: block;
   font-size: 12px;

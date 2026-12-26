@@ -15,6 +15,8 @@ export const CONFIG = {
   ROW_COUNT: 9,
   ROW_POSTER_COUNT: 8,
   POSTER_COUNT: 16,
+  // 默认缩放倍数（2.4×，仍处于低精度档）。
+  DEFAULT_ZOOM: 2.4,
   // 两档烘焙精度与切换阈值：缩放达到阈值后改用高精度版本。
   PRECISION_ZOOM_THRESHOLD: 2.5,
   LOW_BAKE_HEIGHT: 320,
@@ -80,7 +82,7 @@ export function createState(): State {
   return {
     drift: 0,
     manualPan: 0,
-    zoom: 1,
+    zoom: CONFIG.DEFAULT_ZOOM,
     precision: "low",
     speed: 52,
     paused: false,

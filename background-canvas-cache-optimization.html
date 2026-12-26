@@ -2,16 +2,14 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>背景 Canvas 缓存实验 · 逐张绘制、单格缓存与整行条带缓存</title>
+  <title>背景 Canvas 缓存实验</title>
   <link rel="stylesheet" href="/src/styles.css" />
   <main>
     <small>CANVAS 2D　/　缓存实验</small>
     <h1>把重复的绘制挪进缓存</h1>
     <p>
-      三块画布播放同一面 9 行 × 8 个副本海报横向滚动的海报墙（共 16 张程序化海报）：01
-      每帧逐张裁剪、重采样，02 只把单张海报烘焙成离屏格子缓存，03
-      在单格缓存基础上再把一行的一个重复周期合成整行条带。三条路径都执行圆角裁切与高质量重采样，只有缓存复用方式不同；缩放达到
-      2.5× 后三条路径一起切换到高精度版本。拖动任意一块画布可以同步平移，滚轮或滑块可以缩放。
+      三块画布播放同一个 9 行 × 8 个副本、共 16 张程序化海报的滚动海报墙，分别用 A 无缓存、B
+      单格缓存与 C 整行条带缓存绘制。拖动任意画布可同步平移，滚轮或滑块可缩放。
     </p>
     <div class="controls">
       <label
@@ -20,7 +18,7 @@
         ></output
       ></label>
       <label
-        >缩放 <input id="zoom" type="range" min="50" max="400" step="1" value="100" /><output
+        >缩放 <input id="zoom" type="range" min="50" max="400" step="1" value="240" /><output
           id="zoom-out"
         ></output
       ></label>
@@ -30,44 +28,42 @@
     </div>
     <article style="grid-template-columns: repeat(3, minmax(0, 1fr))">
       <figure>
-        <b>01　无缓存</b>　<code>direct</code>
+        <b>A　无缓存</b>　<code>direct</code>
         <canvas id="direct" width="800" height="400"></canvas>
-        <figcaption>
-          每帧对每个可见副本逐张做圆角 <code>clip()</code> 和高质量
-          <code>drawImage()</code
-          >，同一张海报被重复裁剪、重采样；直接从原始母图出发，按当前精度档位动态下采样，不使用任何预生成源图或缓存。
-        </figcaption>
+        <figcaption>每帧对可见副本逐张圆角裁剪并高质量重采样，直接使用原始母图。</figcaption>
       </figure>
       <figure>
-        <b>02　仅单格缓存</b>　<code>cell-cache</code>
+        <b>B　单格缓存</b>　<code>cell-cache</code>
         <canvas id="cell-cache" width="800" height="400"></canvas>
-        <figcaption>
-          准备阶段先对母图做圆角裁剪，再按档位下采样成 320 px 或 640 px
-          的离屏单格缓存，每帧逐张贴缓存格；不做整行条带合并，用来单独观察单张图片缓存带来的提升。
-        </figcaption>
+        <figcaption>准备阶段把母图烘焙成 320 / 640 px 两档离屏单格，运行时逐张贴图。</figcaption>
       </figure>
       <figure class="highlight">
-        <b>03　整行条带缓存</b>　<code>cached</code>
+        <b>C　整行条带缓存</b>　<code>cached</code>
         <canvas id="cached" width="800" height="400"></canvas>
         <figcaption>
-          准备阶段先把母图圆角裁剪后下采样成 320 px（低精度）或 640
-          px（高精度）的离屏单格缓存，再由单格缓存拼接出一行的整行条带；低、高两档缓存同时保留，运行时整行条带缓存分支只读条带缓存，稳态下每个周期只调用一次
+          准备阶段把单格拼接成整行周期条带，稳态下每个重复周期只调用一次
           <code>drawImage()</code>。
         </figcaption>
       </figure>
     </article>
     <div class="stats" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
       <div>
-        <span>无缓存</span><strong id="stat-direct">--</strong
-        ><small id="stat-direct-avg">平均 --</small>
+        <span>A 无缓存</span>
+        <p class="metric"><em>单帧绘制次数</em><strong id="stat-direct">--</strong></p>
+        <p class="metric"><em>单次绘制耗时</em><strong id="stat-direct-time">--</strong></p>
+        <p class="metric"><em>平均绘制耗时</em><strong id="stat-direct-avg">--</strong></p>
       </div>
       <div>
-        <span>仅单格缓存</span><strong id="stat-cell">--</strong
-        ><small id="stat-cell-avg">平均 --</small>
+        <span>B 单格缓存</span>
+        <p class="metric"><em>单帧绘制次数</em><strong id="stat-cell">--</strong></p>
+        <p class="metric"><em>单次绘制耗时</em><strong id="stat-cell-time">--</strong></p>
+        <p class="metric"><em>平均绘制耗时</em><strong id="stat-cell-avg">--</strong></p>
       </div>
       <div>
-        <span>缓存绘制</span><strong id="stat-cached">--</strong
-        ><small id="stat-cached-avg">平均 --</small>
+        <span>C 整行条带缓存</span>
+        <p class="metric"><em>单帧绘制次数</em><strong id="stat-cached">--</strong></p>
+        <p class="metric"><em>单次绘制耗时</em><strong id="stat-cached-time">--</strong></p>
+        <p class="metric"><em>平均绘制耗时</em><strong id="stat-cached-avg">--</strong></p>
       </div>
     </div>
     <div class="stats" style="grid-template-columns: 1fr">
@@ -76,12 +72,9 @@
       </div>
     </div>
     <p class="hint">
-      「清空缓存」会同时清空低精度与高精度的单格、条带，并在准备阶段重新全量生成两档单格与条带缓存，运行时只读缓存；取消勾选「启用整行条带」则
-      03 退回逐格贴预生成单格，与 02 效果一致。缩放达到 250% 即 2.5× 时切换到高精度（640 px），低于
-      2.5× 时使用低精度（320 px）；两档缓存共存，来回缩放直接复用而不会互相覆盖，离屏内存约为 183
-      MB（低精度约 36.5 MB + 高精度约 146.0
-      MB）。统计卡片中每行第一项是单帧主线程耗时（EMA），第二项是最近 120
-      帧的滑动平均耗时，均保留四位小数；耗时仅作同屏对比参考，绘制调用次数是确定的。
+      「清空缓存」会重新全量生成两档单格与条带；取消勾选「启用整行条带」时 C 退回逐格贴图。缩放 ≥
+      2.5× 使用 640 px 高精度档，否则使用 320 px，两档共存，离屏内存约 183
+      MB。统计卡片分别显示单帧绘制次数、单次绘制耗时与最近 120 帧平均绘制耗时。
     </p>
   </main>
   <script type="module" src="/src/main.ts"></script>
